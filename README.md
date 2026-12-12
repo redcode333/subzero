@@ -1,0 +1,59 @@
+# SubZero: burn the subscriptions you forgot
+
+SubZero finds every recurring charge in your payments and answers questions with **generated, interactive screens instead of chat text**. It's built on [OpenUI](https://github.com/thesysdev/openui): the model writes OpenUI Lang, and SubZero's own component library renders it live as it streams.
+
+Ask *"What can I cut?"* and you get a savings simulator with toggles. Ask *"Remind me before renewals over ₹500"* and you get a checklist that adds calendar reminders and skips ones that already exist.
+
+## What it does
+
+- **Bring data in once.** Upload a bank or card CSV, or scan Gmail receipts (read-only). Data stays in your browser.
+- **Detect subscriptions.** Weekly, monthly, quarterly and yearly charges are detected by interval and amount, including price hikes (₹499 → ₹649).
+- **Generated screens.** The AI composes 12 custom components: `Stats`, `SubscriptionTable`, `Spotlight`, `BarChart`, `Insight`, `RenewalTimeline`, `ReminderPlan`, `SavingsSimulator`, `CancelGuide`, `Message`, `FollowUps`, all inside a `Canvas` root.
+- **Act, don't just read.** Keep / Cancel / Remind on every row; mark things to cancel; follow cancel steps.
+- **Reminders without duplicates.** With Google Calendar connected, each reminder carries a hidden `subzeroKey` (subscription + renewal date). Before adding, SubZero searches for that key and skips it if found. Without Google, it downloads a standard `.ics` file with stable UIDs.
+
+### Why the numbers are trustworthy
+The model never does arithmetic or invents amounts. Detection runs in plain TypeScript (`src/lib/detect.ts`, unit-tested). The model receives pre-formatted figures and **subscription ids**; components look up the real values by id and compute totals themselves.
+
+## Run it
+
+```bash
+npm install
+cp .env.example .env.local   # add LLM_API_KEY (any OpenAI-compatible API)
+npm run dev                  # http://localhost:3000
+npm test                     # detection logic tests (Node 22+)
+```
+
+Click **Try sample data** for a full demo without any account.
+
+### Model
+`LLM_BASE_URL` + `LLM_MODEL` accept any OpenAI-compatible endpoint (OpenAI, OpenRouter, Groq, Gemini's OpenAI-compatible endpoint). A strong model gives better layouts; small models sometimes produce invalid OpenUI Lang (OpenUI drops invalid parts and renders the rest).
+
+### Optional: Gmail + Google Calendar
+1. Google Cloud Console → create a project → enable **Gmail API** and **Google Calendar API**.
+2. OAuth consent screen → External → add yourself as a test user. Scopes: `gmail.readonly`, `calendar.events`.
+3. Credentials → OAuth client ID → *Web application* → Authorized JavaScript origins: `http://localhost:3000` and your Vercel URL.
+4. Put the client ID in `NEXT_PUBLIC_GOOGLE_CLIENT_ID` and restart.
+
+Sign-in uses Google Identity Services in the browser. No client secret, no server storage. Only receipt subject lines/snippets are read, and only merchant, amount and date are kept.
+
+## Deploy
+Push to GitHub → import in Vercel → add the env vars → deploy. Add the Vercel URL to the OAuth client's JavaScript origins.
+
+## Project map
+```
+src/app/page.tsx            Landing page
+src/app/app/page.tsx        Workspace: data sources, prompts, OpenUI <Renderer>
+src/app/api/chat/route.ts   Streams OpenUI Lang from the model (edge)
+src/lib/library.tsx         OpenUI component library + generated system prompt
+src/lib/detect.ts           Recurring-charge detection (tested)
+src/lib/csv.ts              Bank CSV parser (DD/MM dates, debit/credit or signed columns)
+src/lib/google.ts           Gmail receipt scan + Calendar reminders with duplicate check
+src/lib/ics.ts              .ics reminder export
+src/components/store.tsx    Shared state the generated components read and act on
+```
+
+## Notes and limits
+- Sample data is fake. Don't demo with a real statement.
+- The system prompt is generated in the browser and sent to `/api/chat`. Before a public launch, add rate limiting so the endpoint isn't an open proxy for your API key.
+- Next step for production in India: RBI's Account Aggregator framework for consented bank data instead of CSV uploads.

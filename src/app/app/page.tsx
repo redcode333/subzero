@@ -1,0 +1,311 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Renderer } from "@openuidev/react-lang";
+import { StoreProvider, fmtMoney, useStore } from "@/components/store";
+import { library, systemPrompt } from "@/lib/library";
+import { buildContext } from "@/lib/context.ts";
+import { parseStatementCsv } from "@/lib/csv.ts";
+import { sampleTransactions } from "@/lib/sample.ts";
+import { connectCalendar, googleEnabled, hasCalendarToken, reminderKey, scanGmail } from "@/lib/google";
+
+type ChatMsg = { role: "user" | "assistant"; content: string };
+
+const STARTERS = [
+  "Give me an overview of my subscriptions",
+  "What renews this week?",
+  "What can I cut to save money?",
+  "Remind me before every renewal over ₹500",
+  "Which prices went up?",
+];
+
+export default function AppPage() {
+  return (
+    <StoreProvider>
+      <Workspace />
+    </StoreProvider>
+  );
+}
+
+function Workspace() {
+  const store = useStore();
+  const { subs, summary, statuses, reminders, addTransactions, setAsk, toast, notify, sources, currency } = store;
+  const [messages, setMessages] = useState<ChatMsg[]>([]);
+  const [active, setActive] = useState<number | null>(null);
+  const [streaming, setStreaming] = useState(false);
+  const [input, setInput] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [calConnected, setCalConnected] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
+  const latest = useRef({ messages, subs, summary, statuses, reminders, streaming });
+  latest.current = { messages, subs, summary, statuses, reminders, streaming };
+
+  const ask = useCallback(async (question: string) => {
+    const q = question.trim();
+    if (!q || latest.current.streaming) return;
+    setError(null);
+    setInput("");
+    const { subs, summary, statuses, reminders } = latest.current;
+    const remindedIds = subs.filter((s) => reminders[reminderKey(s)]).map((s) => s.id);
+    const history: ChatMsg[] = [...latest.current.messages, { role: "user", content: q }];
+    const idx = history.length;
+    setMessages([...history, { role: "assistant", content: "" }]);
+    setActive(idx);
+    setStreaming(true);
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ system: systemPrompt, context: buildContext(subs, summary, statuses, remindedIds), messages: history }),
+      });
+      if (!res.ok || !res.body) {
+        const j = await res.json().catch(() => ({}));
+        throw new Error(j.error || `Request failed (${res.status})`);
+      }
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let text = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        text += decoder.decode(value, { stream: true });
+        setMessages((m) => {
+          const copy = m.slice();
+          copy[idx] = { role: "assistant", content: text };
+          return copy;
+        });
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong.");
+      setMessages((m) => m.slice(0, idx));
+      setActive(null);
+    } finally {
+      setStreaming(false);
+    }
+  }, []);
+
+  useEffect(() => setAsk((q) => void ask(q)), [ask, setAsk]);
+
+  // First time data arrives, build the overview automatically.
+  const autoAsked = useRef(false);
+  useEffect(() => {
+    if (subs.length && !autoAsked.current && messages.length === 0) {
+      autoAsked.current = true;
+      void ask(STARTERS[0]);
+    }
+  }, [subs.length, messages.length, ask]);
+
+  useEffect(() => {
+    logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: "smooth" });
+  }, [messages.length]);
+
+  const onFile = async (file: File) => {
+    const text = await file.text();
+    const { transactions, warnings } = parseStatementCsv(text);
+    if (!transactions.length) {
+      setError(warnings[0] ?? "No transactions found in that file.");
+      return;
+    }
+    addTransactions(transactions, `CSV: ${file.name}`);
+    notify(`Read ${transactions.length} payments from ${file.name}.${warnings.length ? " " + warnings.join(" ") : ""}`);
+  };
+
+  const onGmail = async () => {
+    setBusy("Scanning Gmail…");
+    setError(null);
+    try {
+      const txns = await scanGmail((d, t) => setBusy(`Reading receipts ${d}/${t}…`));
+      if (!txns.length) notify("No payment receipts found in Gmail.");
+      else {
+        addTransactions(txns, "Gmail receipts");
+        notify(`Found ${txns.length} receipts in Gmail.`);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Gmail scan failed.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const onCalendar = async () => {
+    try {
+      await connectCalendar();
+      setCalConnected(hasCalendarToken());
+      notify("Google Calendar connected. Reminders will go straight there.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't connect Calendar.");
+    }
+  };
+
+  const activeMsg = active !== null ? messages[active] : null;
+  const hasData = subs.length > 0;
+
+  return (
+    <div className="ws">
+      <aside className="ws-side">
+        <div className="ws-brand">
+          <Link href="/" className="logo">
+            Sub<span>Zero</span>
+          </Link>
+          {hasData && (
+            <span className="ws-total" title="Monthly total">
+              {fmtMoney(Math.round(summary.monthlyTotal), currency)}/mo
+            </span>
+          )}
+        </div>
+
+        <div className="nb-card sources">
+          <div className="sources-head">
+            <strong>Data</strong>
+            {sources.length > 0 && (
+              <button className="link" onClick={() => { store.clearData(); setMessages([]); setActive(null); autoAsked.current = false; }}>
+                Clear
+              </button>
+            )}
+          </div>
+          {sources.length > 0 && (
+            <ul className="src-list">
+              {sources.map((s) => (
+                <li key={s}>✓ {s}</li>
+              ))}
+            </ul>
+          )}
+          <div className="src-btns">
+            <button className="nb-btn sm" onClick={() => fileRef.current?.click()}>Upload CSV</button>
+            {googleEnabled() && (
+              <button className="nb-btn sm blue" onClick={onGmail} disabled={!!busy}>
+                Scan Gmail
+              </button>
+            )}
+            {!sources.length && (
+              <button className="nb-btn sm yellow" onClick={() => addTransactions(sampleTransactions(), "Sample data")}>
+                Try sample
+              </button>
+            )}
+          </div>
+          {googleEnabled() && hasData && (
+            <button className={`nb-btn sm full ${calConnected ? "on-green" : ""}`} onClick={onCalendar} disabled={calConnected}>
+              {calConnected ? "Google Calendar connected ✓" : "Connect Google Calendar"}
+            </button>
+          )}
+          {busy && <div className="busy">{busy}</div>}
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".csv,text/csv"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void onFile(f);
+              e.target.value = "";
+            }}
+          />
+        </div>
+
+        <div className="log" ref={logRef}>
+          {messages.map((m, i) =>
+            m.role === "user" ? (
+              <div key={i} className="bubble user">{m.content}</div>
+            ) : (
+              <button key={i} className={`bubble view ${active === i ? "active" : ""}`} onClick={() => setActive(i)}>
+                {streaming && i === messages.length - 1 ? "Building screen…" : `Screen ${Math.ceil(i / 2)} ↗`}
+              </button>
+            ),
+          )}
+          {hasData && messages.length <= 2 && !streaming && (
+            <div className="starters">
+              {STARTERS.slice(1).map((s) => (
+                <button key={s} className="chip" onClick={() => void ask(s)}>{s}</button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <form
+          className="ask"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void ask(input);
+          }}
+        >
+          <input
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder={hasData ? "Ask about your subscriptions…" : "Load data first"}
+            disabled={!hasData || streaming}
+          />
+          <button className="nb-btn yellow" disabled={!hasData || streaming || !input.trim()}>
+            {streaming ? "…" : "Go"}
+          </button>
+        </form>
+      </aside>
+
+      <main className="ws-main">
+        {error && (
+          <div className="nb-card insight tone-bad err">
+            <div className="insight-icon">✕</div>
+            <div>
+              <strong>Something went wrong</strong>
+              <p>{error}</p>
+            </div>
+            <button className="link" onClick={() => setError(null)}>Dismiss</button>
+          </div>
+        )}
+
+        {!hasData ? (
+          <Onboarding onUpload={() => fileRef.current?.click()} onGmail={onGmail} onSample={() => addTransactions(sampleTransactions(), "Sample data")} />
+        ) : activeMsg && activeMsg.content ? (
+          <div className="render-wrap">
+            <Renderer
+              response={activeMsg.content}
+              library={library}
+              isStreaming={streaming && active === messages.length - 1}
+              onError={(errs) => console.warn("OpenUI parse issues", errs)}
+            />
+          </div>
+        ) : (
+          <div className="building">
+            <div className="spinner" />
+            <p>Building your screen…</p>
+          </div>
+        )}
+      </main>
+
+      {toast && <div className="toast">{toast}</div>}
+    </div>
+  );
+}
+
+function Onboarding({ onUpload, onGmail, onSample }: { onUpload: () => void; onGmail: () => void; onSample: () => void }) {
+  return (
+    <div className="onboard">
+      <h1>
+        Where is your money <mark>leaking?</mark>
+      </h1>
+      <p>Add your payments once. SubZero finds every recurring charge and builds a screen you can act on.</p>
+      <div className="onboard-grid">
+        <button className="nb-card pick" onClick={onUpload}>
+          <span className="pick-ico c1">⇪</span>
+          <strong>Upload a statement</strong>
+          <span>CSV from your bank or card. Stays in your browser.</span>
+        </button>
+        <button className="nb-card pick" onClick={onGmail} disabled={!googleEnabled()}>
+          <span className="pick-ico c3">✉</span>
+          <strong>Scan Gmail receipts</strong>
+          <span>{googleEnabled() ? "Read-only. Only receipt amounts are kept." : "Add a Google client ID to enable."}</span>
+        </button>
+        <button className="nb-card pick" onClick={onSample}>
+          <span className="pick-ico c2">★</span>
+          <strong>Try sample data</strong>
+          <span>See it work with a fake 13-month statement.</span>
+        </button>
+      </div>
+      <p className="muted">
+        Need a file to test uploads? <a className="link" href="/sample-statement.csv" download>Download a sample CSV</a>
+      </p>
+    </div>
+  );
+}
