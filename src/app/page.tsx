@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-const GITHUB_URL = "https://github.com/your-username/subzero";
+const GITHUB_URL = "https://github.com/redcode333/subzero";
 
 export default function Landing() {
   return (
