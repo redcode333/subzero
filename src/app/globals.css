@@ -244,11 +244,15 @@ mark { background: var(--yellow); padding: 0 0.15em; border: var(--b); box-shado
 }
 
 @media (max-width: 600px) {
-  /* Phone width: drop the per-row monthly column (the footer keeps the total) and tighten cells
-     so Next charge and the Keep / Cancel / Remind buttons fit without sideways scrolling. */
-  .nb-table thead th:nth-child(3),
+  /* Phone width: each subscription becomes a stacked card so price, next charge and the
+     Keep / Cancel / Remind buttons are all visible without sideways scrolling. */
+  .nb-table thead { display: none; }
+  .nb-table, .nb-table tbody, .nb-table tfoot, .nb-table tr, .nb-table td { display: block; width: 100%; }
+  .nb-table tbody tr { border: 2px solid var(--ink); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; background: var(--paper); }
+  .nb-table tbody td { border: 0; padding: 3px 0; }
   .nb-table tbody td:nth-child(3) { display: none; }
-  .nb-table th, .nb-table td { padding: 8px 6px; }
-  .row-actions { flex-wrap: nowrap; gap: 4px; }
-  .row-actions .nb-btn.sm { padding: 4px 6px; font-size: 0.75rem; }
+  .nb-table tbody td:last-child { padding-top: 8px; }
+  .nb-table tbody td:last-child .row-actions { justify-content: flex-start; }
+  .nb-table tfoot td { border-top: 0; padding: 4px 0; }
+  .nb-table tfoot tr:first-child td:first-child { font-weight: 700; }
 }
