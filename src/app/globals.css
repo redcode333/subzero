@@ -237,7 +237,7 @@ mark { background: var(--yellow); padding: 0 0.15em; border: var(--b); box-shado
   .ws-side { border-right: 0; border-bottom: var(--b); max-height: none; }
   .log { max-height: 260px; }
   .ws-main { padding: 16px; }
-  .bar-row { grid-template-columns: 90px 1fr 70px; }
+  .bar-row { grid-template-columns: 90px 1fr 88px; }
   .mock-row { grid-template-columns: 1fr 1fr; }
   .timeline li { grid-template-columns: 70px 1fr; }
   .timeline li .row-actions { grid-column: 1 / -1; justify-content: flex-start; }
