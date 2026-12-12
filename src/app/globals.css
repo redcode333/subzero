@@ -256,3 +256,19 @@ mark { background: var(--yellow); padding: 0 0.15em; border: var(--b); box-shado
   .nb-table tfoot td { border-top: 0; padding: 4px 0; }
   .nb-table tfoot tr:first-child td:first-child { font-weight: 700; }
 }
+
+/* ---------- AI model (bring your own key) ---------- */
+.ai-card { margin-top: 12px; padding: 12px 14px; }
+.ai-now { font-family: var(--font-mono); font-size: 0.85rem; margin-top: 6px; overflow-wrap: anywhere; }
+.busy-card { margin-bottom: 12px; }
+.busy-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.scrim { position: fixed; inset: 0; background: rgba(17, 17, 17, 0.45); display: grid; place-items: center; padding: 16px; z-index: 50; }
+.ai-panel { width: 100%; max-width: 540px; max-height: 90vh; overflow: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; background: var(--paper); }
+.field { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 0.9rem; }
+.field input, .field select { font: inherit; font-weight: 400; padding: 8px 10px; border: var(--b); border-radius: 8px; background: #fff; color: var(--ink); }
+.local-help { display: flex; flex-direction: column; gap: 6px; }
+.code-block { font-family: var(--font-mono); font-size: 0.78rem; background: var(--ink); color: #fff; padding: 8px 10px; border-radius: 8px; white-space: pre-wrap; word-break: break-all; margin: 0; }
+.note { font-size: 0.9rem; padding: 8px 10px; border: var(--b); border-radius: 8px; margin: 0; }
+.note.ok { background: #d9f7e3; }
+.note.bad { background: #ffd6d6; }
+.ai-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }

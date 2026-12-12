@@ -1,97 +1,94 @@
-// Node runtime: the route has to reach local servers (Ollama, LM Studio on localhost),
-// which the edge runtime cannot do when the app is hosted, and it is the simpler default.
+import { buildMessages, checkCloudBaseUrl, streamSse, type ChatMsg } from "@/lib/llm";
+
+// Node runtime: the route has to reach any OpenAI-compatible provider, and it is the simpler default.
 export const runtime = "nodejs";
 
-type Msg = { role: "user" | "assistant" | "system"; content: string };
+const MODEL_RE = /^[A-Za-z0-9._:/-]{1,100}$/;
 
 /**
- * Streams OpenUI Lang from any OpenAI-compatible chat API as plain text.
- * The client sends the system prompt (generated from the component library),
- * the user's data context, and recent messages.
+ * Streams OpenUI Lang from an OpenAI-compatible chat API as plain text.
  *
- * LLM_API_KEY is optional: local servers such as Ollama and LM Studio need none.
+ * Two ways to choose the model:
+ * - Bring your own key: the browser sends X-LLM-Key, X-LLM-Base-URL and X-LLM-Model for this one
+ *   request. The base URL must be https and on a known provider. The key is used for the upstream
+ *   call and never logged or stored here.
+ * - Otherwise the server's env vars are used (LLM_API_KEY is optional for local servers).
  */
 export async function POST(req: Request) {
-  const apiKey = process.env.LLM_API_KEY?.trim();
-  const baseUrl = (process.env.LLM_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "");
-  const model = process.env.LLM_MODEL || "gpt-4.1-mini";
-
-  let body: { system?: string; context?: unknown; messages?: Msg[] };
+  let body: { system?: unknown; context?: unknown; messages?: ChatMsg[]; test?: boolean };
   try {
     body = await req.json();
   } catch {
     return Response.json({ error: "Bad request" }, { status: 400 });
   }
-  const system = String(body.system ?? "").slice(0, 60_000);
-  const history = (body.messages ?? [])
-    .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
-    .slice(-8)
-    .map((m) => ({ role: m.role, content: m.content.slice(0, 12_000) }));
 
-  // Some hosted models (Gemini via its OpenAI endpoint) ignore a system prompt that is split
-  // across messages and answer in Markdown. Merge the instructions into one system message and
-  // repeat the output format at the end of the last user turn.
-  const context = `CONTEXT:\n${JSON.stringify(body.context ?? {})}`;
-  const formatReminder =
-    "\n\n(Reply with OpenUI Lang only, following the system prompt: the first line is root = Canvas(...). No Markdown, no prose outside components.)";
-  const finalHistory = history.length
-    ? [...history.slice(0, -1), { ...history[history.length - 1], content: history[history.length - 1].content + formatReminder }]
-    : history;
+  let apiKey: string;
+  let baseUrl: string;
+  let model: string;
+  const userKey = req.headers.get("x-llm-key")?.trim() ?? "";
+  if (userKey) {
+    if (userKey.length > 300) return Response.json({ error: "That API key looks too long." }, { status: 400 });
+    const check = checkCloudBaseUrl(req.headers.get("x-llm-base-url") ?? "");
+    if (!check.ok) return Response.json({ error: check.error }, { status: 400 });
+    const userModel = req.headers.get("x-llm-model")?.trim() ?? "";
+    if (!MODEL_RE.test(userModel)) return Response.json({ error: "The model name looks wrong." }, { status: 400 });
+    apiKey = userKey;
+    baseUrl = check.url;
+    model = userModel;
+  } else {
+    apiKey = process.env.LLM_API_KEY?.trim() ?? "";
+    baseUrl = (process.env.LLM_BASE_URL || "https://api.openai.com/v1").replace(/\/+$/, "");
+    model = process.env.LLM_MODEL || "gpt-4.1-mini";
+  }
 
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+
+  if (body.test) {
+    let res: Response;
+    try {
+      res = await fetch(`${baseUrl}/chat/completions`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ model, stream: false, max_tokens: 8, messages: [{ role: "user", content: "Reply with the word ok." }] }),
+      });
+    } catch {
+      return Response.json({ error: "Couldn't reach the model provider. Check the address and try again." }, { status: 502 });
+    }
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      return Response.json({ error: `Provider answered ${res.status}: ${text.slice(0, 200)}` }, { status: res.status === 429 ? 429 : 502 });
+    }
+    await res.text().catch(() => "");
+    return Response.json({ ok: true, model });
+  }
+
+  const messages = buildMessages(String(body.system ?? ""), body.context, Array.isArray(body.messages) ? body.messages : []);
 
   let upstream: Response;
   try {
     upstream = await fetch(`${baseUrl}/chat/completions`, {
       method: "POST",
       headers,
-      body: JSON.stringify({
-        model,
-        stream: true,
-        temperature: 0.3,
-        max_tokens: 4000,
-        messages: [{ role: "system", content: `${system}\n\n${context}` }, ...finalHistory],
-      }),
+      body: JSON.stringify({ model, stream: true, temperature: 0.3, max_tokens: 4000, messages }),
     });
   } catch {
-    return Response.json(
-      { error: `Couldn't reach the model at ${baseUrl}. If you run Ollama or LM Studio, start it and check LLM_BASE_URL.` },
-      { status: 502 },
-    );
+    return Response.json({ error: "Couldn't reach the model provider. If you run a local model, start it and check its address." }, { status: 502 });
   }
 
   if (!upstream.ok || !upstream.body) {
     const text = await upstream.text().catch(() => "");
-    return Response.json({ error: `Model API error ${upstream.status}: ${text.slice(0, 300)}` }, { status: 502 });
+    // 429 is passed through so the page can offer "use your own key" when the built-in quota is used up.
+    const status = upstream.status === 429 ? 429 : 502;
+    return Response.json({ error: `Model API error ${upstream.status}: ${text.slice(0, 300)}` }, { status });
   }
 
-  // Convert the SSE stream into a plain text stream of content deltas.
-  const decoder = new TextDecoder();
   const encoder = new TextEncoder();
-  let buffer = "";
+  const upstreamBody = upstream.body;
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      const reader = upstream.body!.getReader();
       try {
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split("\n");
-          buffer = lines.pop() ?? "";
-          for (const line of lines) {
-            if (!line.startsWith("data:")) continue;
-            const data = line.slice(5).trim();
-            if (!data || data === "[DONE]") continue;
-            try {
-              const delta = JSON.parse(data)?.choices?.[0]?.delta?.content;
-              if (delta) controller.enqueue(encoder.encode(delta));
-            } catch {
-              /* ignore keep-alives and partial JSON */
-            }
-          }
-        }
+        for await (const delta of streamSse(upstreamBody)) controller.enqueue(encoder.encode(delta));
       } finally {
         controller.close();
       }

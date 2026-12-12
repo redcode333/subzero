@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Renderer } from "@openuidev/react-lang";
 import { StoreProvider, fmtMoney, useStore } from "@/components/store";
+import { AiModelCard, AiPanel } from "@/components/ai-settings";
 import { library, systemPrompt } from "@/lib/library";
 import { buildContext } from "@/lib/context.ts";
 import { parseStatementCsv } from "@/lib/csv.ts";
 import { sampleTransactions } from "@/lib/sample.ts";
+import { DEFAULT_SETTINGS, LlmError, loadSettings, saveSettings, streamReply, type LlmSettings } from "@/lib/llm";
 import { calendarLinked, connectCalendar, googleEnabled, reminderKey, scanGmail } from "@/lib/google";
 
 type ChatMsg = { role: "user" | "assistant"; content: string };
@@ -38,18 +40,27 @@ function Workspace() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [calConnected, setCalConnected] = useState(false);
-  useEffect(() => setCalConnected(calendarLinked()), []);
+  const [llm, setLlm] = useState<LlmSettings>(DEFAULT_SETTINGS);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
+  const lastQuestion = useRef("");
+  useEffect(() => {
+    setCalConnected(calendarLinked());
+    setLlm(loadSettings());
+  }, []);
   const fileRef = useRef<HTMLInputElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
-  const latest = useRef({ messages, subs, summary, statuses, reminders, streaming });
-  latest.current = { messages, subs, summary, statuses, reminders, streaming };
+  const latest = useRef({ messages, subs, summary, statuses, reminders, streaming, llm });
+  latest.current = { messages, subs, summary, statuses, reminders, streaming, llm };
 
   const ask = useCallback(async (question: string) => {
     const q = question.trim();
     if (!q || latest.current.streaming) return;
     setError(null);
+    setAiBusy(false);
     setInput("");
-    const { subs, summary, statuses, reminders } = latest.current;
+    lastQuestion.current = q;
+    const { subs, summary, statuses, reminders, llm } = latest.current;
     const remindedIds = subs.filter((s) => reminders[reminderKey(s)]).map((s) => s.id);
     const history: ChatMsg[] = [...latest.current.messages, { role: "user", content: q }];
     const idx = history.length;
@@ -57,22 +68,10 @@ function Workspace() {
     setActive(idx);
     setStreaming(true);
     try {
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ system: systemPrompt, context: buildContext(subs, summary, statuses, remindedIds), messages: history }),
-      });
-      if (!res.ok || !res.body) {
-        const j = await res.json().catch(() => ({}));
-        throw new Error(j.error || `Request failed (${res.status})`);
-      }
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
       let text = "";
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        text += decoder.decode(value, { stream: true });
+      const context = buildContext(subs, summary, statuses, remindedIds);
+      for await (const delta of streamReply(llm, { system: systemPrompt, context, history })) {
+        text += delta;
         setMessages((m) => {
           const copy = m.slice();
           copy[idx] = { role: "assistant", content: text };
@@ -80,9 +79,13 @@ function Workspace() {
         });
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong.");
       setMessages((m) => m.slice(0, idx));
       setActive(null);
+      if (e instanceof LlmError && e.status === 429 && latest.current.llm.provider === "builtin") {
+        setAiBusy(true);
+      } else {
+        setError(e instanceof Error ? e.message : "Something went wrong.");
+      }
     } finally {
       setStreaming(false);
     }
@@ -102,6 +105,12 @@ function Workspace() {
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: "smooth" });
   }, [messages.length]);
+
+  const saveLlm = (next: LlmSettings) => {
+    setLlm(next);
+    saveSettings(next);
+    notify(next.provider === "builtin" ? "Using the built-in model." : `Using ${next.model || "your model"} from now on.`);
+  };
 
   const onFile = async (file: File) => {
     const text = await file.text();
@@ -206,6 +215,8 @@ function Workspace() {
           />
         </div>
 
+        <AiModelCard settings={llm} onOpen={() => setPanelOpen(true)} />
+
         <div className="log" ref={logRef}>
           {messages.map((m, i) =>
             m.role === "user" ? (
@@ -256,6 +267,20 @@ function Workspace() {
           </div>
         )}
 
+        {aiBusy && (
+          <div className="nb-card insight tone-warn busy-card" role="alert">
+            <div className="insight-icon">!</div>
+            <div>
+              <strong>The free AI is busy</strong>
+              <p>It has hit its free limit for now. Use your own key for an instant answer, or try again in a bit.</p>
+              <div className="busy-actions">
+                <button className="nb-btn sm yellow" onClick={() => setPanelOpen(true)}>Use your own key</button>
+                <button className="nb-btn sm" onClick={() => void ask(lastQuestion.current)}>Retry</button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {!hasData ? (
           <Onboarding onUpload={() => fileRef.current?.click()} onGmail={onGmail} onSample={() => addTransactions(sampleTransactions(), "Sample data")} />
         ) : activeMsg && activeMsg.content ? (
@@ -274,6 +299,8 @@ function Workspace() {
           </div>
         )}
       </main>
+
+      {panelOpen && <AiPanel settings={llm} onSave={saveLlm} onClose={() => setPanelOpen(false)} />}
 
       {toast && <div className="toast">{toast}</div>}
     </div>
