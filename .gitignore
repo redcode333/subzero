@@ -9,3 +9,5 @@ next-env.d.ts
 
 subzero.zip
 .claude/
+.vercel
+.env*

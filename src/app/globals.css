@@ -242,3 +242,13 @@ mark { background: var(--yellow); padding: 0 0.15em; border: var(--b); box-shado
   .timeline li { grid-template-columns: 70px 1fr; }
   .timeline li .row-actions { grid-column: 1 / -1; justify-content: flex-start; }
 }
+
+@media (max-width: 600px) {
+  /* Phone width: drop the per-row monthly column (the footer keeps the total) and tighten cells
+     so Next charge and the Keep / Cancel / Remind buttons fit without sideways scrolling. */
+  .nb-table thead th:nth-child(3),
+  .nb-table tbody td:nth-child(3) { display: none; }
+  .nb-table th, .nb-table td { padding: 8px 6px; }
+  .row-actions { flex-wrap: nowrap; gap: 4px; }
+  .row-actions .nb-btn.sm { padding: 4px 6px; font-size: 0.75rem; }
+}
