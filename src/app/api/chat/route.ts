@@ -28,6 +28,16 @@ export async function POST(req: Request) {
     .slice(-8)
     .map((m) => ({ role: m.role, content: m.content.slice(0, 12_000) }));
 
+  // Some hosted models (Gemini via its OpenAI endpoint) ignore a system prompt that is split
+  // across messages and answer in Markdown. Merge the instructions into one system message and
+  // repeat the output format at the end of the last user turn.
+  const context = `CONTEXT:\n${JSON.stringify(body.context ?? {})}`;
+  const formatReminder =
+    "\n\n(Reply with OpenUI Lang only, following the system prompt: the first line is root = Canvas(...). No Markdown, no prose outside components.)";
+  const finalHistory = history.length
+    ? [...history.slice(0, -1), { ...history[history.length - 1], content: history[history.length - 1].content + formatReminder }]
+    : history;
+
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
 
@@ -41,11 +51,7 @@ export async function POST(req: Request) {
         stream: true,
         temperature: 0.3,
         max_tokens: 4000,
-        messages: [
-          { role: "system", content: system },
-          { role: "system", content: `CONTEXT:\n${JSON.stringify(body.context ?? {})}` },
-          ...history,
-        ],
+        messages: [{ role: "system", content: `${system}\n\n${context}` }, ...finalHistory],
       }),
     });
   } catch {
