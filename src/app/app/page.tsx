@@ -9,18 +9,9 @@ import { library, systemPrompt } from "@/lib/library";
 import { buildContext } from "@/lib/context.ts";
 import { parseStatementCsv } from "@/lib/csv.ts";
 import { sampleTransactions } from "@/lib/sample.ts";
-import { DEFAULT_SETTINGS, LlmError, loadSettings, saveSettings, streamReply, type LlmSettings } from "@/lib/llm";
+import { DEFAULT_SETTINGS, LlmError, loadSettings, saveSettings, streamReply, type ChatMsg, type LlmSettings } from "@/lib/llm";
+import { cachedAnswer, fingerprint, quickKindFor, quickScreen, STARTERS, storeAnswer } from "@/lib/quick";
 import { calendarLinked, connectCalendar, googleEnabled, reminderKey, scanGmail } from "@/lib/google";
-
-type ChatMsg = { role: "user" | "assistant"; content: string };
-
-const STARTERS = [
-  "Give me an overview of my subscriptions",
-  "What renews this week?",
-  "What can I cut to save money?",
-  "Remind me before every renewal over ₹500",
-  "Which prices went up?",
-];
 
 export default function AppPage() {
   return (
@@ -43,6 +34,7 @@ function Workspace() {
   const [llm, setLlm] = useState<LlmSettings>(DEFAULT_SETTINGS);
   const [panelOpen, setPanelOpen] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
+  const [quick, setQuick] = useState(false);
   const lastQuestion = useRef("");
   useEffect(() => {
     setCalConnected(calendarLinked());
@@ -58,18 +50,29 @@ function Workspace() {
     if (!q || latest.current.streaming) return;
     setError(null);
     setAiBusy(false);
+    setQuick(false);
     setInput("");
     lastQuestion.current = q;
     const { subs, summary, statuses, reminders, llm } = latest.current;
     const remindedIds = subs.filter((s) => reminders[reminderKey(s)]).map((s) => s.id);
     const history: ChatMsg[] = [...latest.current.messages, { role: "user", content: q }];
     const idx = history.length;
+    const context = buildContext(subs, summary, statuses, remindedIds);
+    const cacheKey = `${q}|${fingerprint(context)}`;
+
+    // Same question, same data: reuse the answer and spend no quota.
+    const hit = cachedAnswer(cacheKey);
+    if (hit) {
+      setMessages([...history, { role: "assistant", content: hit }]);
+      setActive(idx);
+      return;
+    }
+
     setMessages([...history, { role: "assistant", content: "" }]);
     setActive(idx);
     setStreaming(true);
+    let text = "";
     try {
-      let text = "";
-      const context = buildContext(subs, summary, statuses, remindedIds);
       for await (const delta of streamReply(llm, { system: systemPrompt, context, history })) {
         text += delta;
         setMessages((m) => {
@@ -78,12 +81,21 @@ function Workspace() {
           return copy;
         });
       }
+      storeAnswer(cacheKey, text);
     } catch (e) {
-      setMessages((m) => m.slice(0, idx));
-      setActive(null);
-      if (e instanceof LlmError && e.status === 429 && latest.current.llm.provider === "builtin") {
-        setAiBusy(true);
+      const builtin = llm.provider === "builtin";
+      const busyNow = builtin && e instanceof LlmError && (e.status === 503 || e.status === 429);
+      // Offline, or the request never reached the server: nothing to wait for, show the quick view.
+      const unreachable = !(e instanceof LlmError) || (typeof navigator !== "undefined" && navigator.onLine === false);
+      if (busyNow || unreachable) {
+        const kind = quickKindFor(q);
+        setMessages([...history, { role: "assistant", content: quickScreen(kind ?? "overview", subs, summary) }]);
+        setActive(idx);
+        if (kind) setQuick(true);
+        else setAiBusy(true);
       } else {
+        setMessages((m) => m.slice(0, idx));
+        setActive(null);
         setError(e instanceof Error ? e.message : "Something went wrong.");
       }
     } finally {
@@ -264,6 +276,19 @@ function Workspace() {
               <p>{error}</p>
             </div>
             <button className="link" onClick={() => setError(null)}>Dismiss</button>
+          </div>
+        )}
+
+        {quick && (
+          <div className="nb-card insight tone-info quick-banner" role="status">
+            <div className="insight-icon">i</div>
+            <div>
+              <strong>AI is busy, showing a quick view</strong>
+              <p>These numbers are computed on your device. Retry for a fresh AI answer.</p>
+              <div className="busy-actions">
+                <button className="nb-btn sm" onClick={() => void ask(lastQuestion.current)}>Retry</button>
+              </div>
+            </div>
           </div>
         )}
 
