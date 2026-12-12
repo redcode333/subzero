@@ -35,8 +35,8 @@ function RowActions({ s, compact = false }: { s: Subscription; compact?: boolean
     <div className="row-actions">
       <button className={`nb-btn sm ${st === "keep" ? "on-green" : ""}`} onClick={() => setStatus(s.id, "keep")}>Keep</button>
       <button className={`nb-btn sm ${st === "cancel" ? "on-red" : ""}`} onClick={() => setStatus(s.id, "cancel")}>Cancel</button>
-      <button className="nb-btn sm yellow" disabled={!!reminded} onClick={() => remind([s.id])} title={`Reminder on ${fmtDate(s.nextCharge)} eve`}>
-        {reminded ? "Reminded ✓" : compact ? "Remind" : "Remind me"}
+      <button className="nb-btn sm yellow" onClick={() => remind([s.id])} title={`Reminder on ${fmtDate(s.nextCharge)} eve`}>
+        {reminded === "exists" ? "In calendar ✓" : reminded ? "Reminded ✓" : compact ? "Remind" : "Remind me"}
       </button>
     </div>
   );
@@ -278,7 +278,6 @@ const ReminderPlan = defineComponent({
   component: function ReminderPlanView({ props }) {
     const { reminders, remind, checkReminders, currency } = useStore();
     const subs = useSubs(props.ids);
-    const pending = subs.filter((s) => !reminders[reminderKey(s)]);
     const [picked, setPicked] = useState<Record<string, boolean>>({});
     const [busy, setBusy] = useState(false);
     const idsKey = subs.map((s) => s.id).join(",");
@@ -288,7 +287,7 @@ const ReminderPlan = defineComponent({
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [idsKey]);
 
-    const chosen = pending.filter((s) => picked[s.id] ?? true);
+    const chosen = subs.filter((s) => picked[s.id] ?? true);
     return (
       <section className="nb-card block">
         <header className="block-head">
@@ -303,8 +302,7 @@ const ReminderPlan = defineComponent({
                 <label>
                   <input
                     type="checkbox"
-                    disabled={!!state}
-                    checked={state ? true : (picked[s.id] ?? true)}
+                    checked={picked[s.id] ?? true}
                     onChange={(e) => setPicked((p) => ({ ...p, [s.id]: e.target.checked }))}
                   />
                   <span>
@@ -312,8 +310,7 @@ const ReminderPlan = defineComponent({
                   </span>
                 </label>
                 <span className={`pill ${state ? "pill-keep" : "pill-new"}`}>
-                  {state === "exists" ? "Already in calendar" : state ? "Added" : "New"}
-                </span>
+                  {state === "exists" ? "Already in calendar" : state ? "Added" : "New"}                </span>
               </li>
             );
           })}

@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { detectSubscriptions, summarize, type Summary } from "@/lib/detect.ts";
 import { buildIcs } from "@/lib/ics.ts";
-import { addCalendarReminder, calendarReminderExists, googleEnabled, hasCalendarToken, reminderKey } from "@/lib/google";
+import { addCalendarReminder, calendarLinked, calendarReminderExists, googleEnabled, hasCalendarToken, reminderKey } from "@/lib/google";
 import type { SubStatus, Subscription, Transaction } from "@/lib/types.ts";
 
 export type ReminderState = "ics" | "google" | "exists";
@@ -137,13 +137,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const remind = useCallback(
     async (ids: string[], via?: "google" | "ics") => {
       const targets = ids.map((id) => byId[id]).filter(Boolean);
-      const fresh = targets.filter((s) => !reminders[reminderKey(s)]);
+      const useGoogle = via ? via === "google" : googleEnabled() && calendarLinked();
+      // Google: always ask Calendar, so a repeat add reports "already in your calendar".
+      // .ics: nothing to ask, so skip what this browser already reminded.
+      const fresh = useGoogle ? targets : targets.filter((s) => !reminders[reminderKey(s)]);
       const skipped = targets.length - fresh.length;
       if (!fresh.length) {
         notify("Those reminders are already set.");
         return { added: 0, skipped };
       }
-      const useGoogle = via ? via === "google" : googleEnabled() && hasCalendarToken();
       const patch: Record<string, ReminderState> = {};
       let added = 0;
       try {
@@ -154,7 +156,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             if (r === "added") added++;
           }
           const existed = fresh.length - added;
-          notify(`Added ${added} reminder${added === 1 ? "" : "s"} to Google Calendar${existed ? `, ${existed} already there` : ""}.`);
+          notify(
+            added
+              ? `Added ${added} reminder${added === 1 ? "" : "s"} to Google Calendar${existed ? `, ${existed} already in your calendar` : ""}.`
+              : "Already in your Google Calendar. Nothing new added.",
+          );
         } else {
           const blob = new Blob([buildIcs(fresh, currency)], { type: "text/calendar" });
           const a = document.createElement("a");

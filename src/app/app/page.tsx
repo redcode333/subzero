@@ -8,7 +8,7 @@ import { library, systemPrompt } from "@/lib/library";
 import { buildContext } from "@/lib/context.ts";
 import { parseStatementCsv } from "@/lib/csv.ts";
 import { sampleTransactions } from "@/lib/sample.ts";
-import { connectCalendar, googleEnabled, hasCalendarToken, reminderKey, scanGmail } from "@/lib/google";
+import { calendarLinked, connectCalendar, googleEnabled, reminderKey, scanGmail } from "@/lib/google";
 
 type ChatMsg = { role: "user" | "assistant"; content: string };
 
@@ -38,6 +38,7 @@ function Workspace() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [calConnected, setCalConnected] = useState(false);
+  useEffect(() => setCalConnected(calendarLinked()), []);
   const fileRef = useRef<HTMLInputElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
   const latest = useRef({ messages, subs, summary, statuses, reminders, streaming });
@@ -133,7 +134,7 @@ function Workspace() {
   const onCalendar = async () => {
     try {
       await connectCalendar();
-      setCalConnected(hasCalendarToken());
+      setCalConnected(calendarLinked());
       notify("Google Calendar connected. Reminders will go straight there.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't connect Calendar.");

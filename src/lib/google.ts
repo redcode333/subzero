@@ -161,8 +161,24 @@ export const reminderKey = (s: Pick<Subscription, "id" | "nextCharge">) => `${s.
 
 type EventList = { items?: { id: string }[] };
 
+const CAL_LINKED_KEY = "subzero.calendarLinked";
+
+/** True once the user has connected Calendar in this browser (survives reloads; the token does not). */
+export const calendarLinked = () => {
+  try {
+    return localStorage.getItem(CAL_LINKED_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+
 export async function connectCalendar(): Promise<void> {
   await getToken(CAL_SCOPE);
+  try {
+    localStorage.setItem(CAL_LINKED_KEY, "1");
+  } catch {
+    /* storage unavailable: the user will simply be asked again next time */
+  }
 }
 
 /** True if a SubZero reminder for this renewal already exists in the user's primary calendar. */
