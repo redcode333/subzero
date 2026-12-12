@@ -1,67 +1,26 @@
 {
   "size": [1920, 1080],
   "fps": 30,
-  "_note": "Card and take times are in seconds. Take captions use take-relative time (0 = first frame of the take). Voiceover 'at' uses output time (0 = start of the video).",
+  "render_fps": 15,
+  "transition": 0.4,
+  "_note": "Durations are output seconds. Shots play a slice of the recorded take (take.from to take.to, in take seconds) and map it to dur. 'voice' is one line per panel, spoken 0.4s after the panel starts. 'sfx' cues are relative to the panel start. Boxes are screen positions (1920x1080 page space) recorded by video/film.mjs.",
+  "boxes": {
+    "wasPrice": { "x": 780.25, "y": 548.61, "width": 77.95, "height": 16 },
+    "savings": { "x": 1251.66, "y": 369.5, "width": 182.16, "height": 62 },
+    "alreadyInCalendar": { "x": 1500.81, "y": 368.61, "width": 124.19, "height": 20 }
+  },
   "segments": [
-    {
-      "type": "card",
-      "id": "hook",
-      "dur": 4,
-      "bg": "0xfff6e5",
-      "lines": [
-        { "text": "Most of us pay for subscriptions", "size": 92, "color": "0x111111" },
-        { "text": "we forgot.", "size": 92, "color": "0x111111" }
-      ]
-    },
-    {
-      "type": "card",
-      "id": "title",
-      "dur": 4,
-      "bg": "0xfff6e5",
-      "lines": [
-        { "text": "SubZero", "size": 170, "color": "0x111111" },
-        { "text": "Burn the subscriptions you forgot.", "size": 56, "color": "0x111111" }
-      ]
-    },
-    {
-      "type": "take",
-      "id": "app",
-      "dur": 61.36,
-      "captions": [
-        { "at": 1, "dur": 5, "text": "Launch it. Try the sample data." },
-        { "at": 20, "dur": 5, "text": "Price hikes, flagged." },
-        { "at": 24, "dur": 5, "text": "Toggle what you would cut." },
-        { "at": 38, "dur": 6, "text": "Already in your calendar? Skipped." },
-        { "at": 45, "dur": 6, "text": "Cancel steps, in plain words." },
-        { "at": 53, "dur": 6, "text": "Bring your own AI: Ollama, Gemini or Groq." }
-      ],
-      "overlays": [
-        { "at": 30, "dur": 6, "text": "₹2,339 a month back." }
-      ]
-    },
-    {
-      "type": "card",
-      "id": "outro",
-      "dur": 6,
-      "bg": "0xfff6e5",
-      "lines": [
-        { "text": "Back to living.", "size": 120, "color": "0x111111" },
-        { "text": "subzero-lyart.vercel.app", "size": 64, "color": "0x111111" },
-        { "text": "Built with OpenUI  ·  Bring your own AI  ·  #BurnTheChat", "size": 40, "color": "0x111111" }
-      ]
-    }
-  ],
-  "voiceover": [
-    { "at": 0.4, "text": "Most of us pay for subscriptions we forgot." },
-    { "at": 4.4, "text": "SubZero. Burn the subscriptions you forgot." },
-    { "at": 8.8, "text": "Launch it, then try the sample data. No login." },
-    { "at": 13.0, "text": "Every subscription on one screen, with the monthly total." },
-    { "at": 28.5, "text": "It flags price hikes, like Netflix going up." },
-    { "at": 32.5, "text": "Toggle what you would cut, and the saving adds up." },
-    { "at": 38.5, "text": "Two thousand, three hundred and thirty nine rupees a month, back." },
-    { "at": 46.5, "text": "Reminders skip anything already in your calendar." },
-    { "at": 53.5, "text": "Cancel steps, in plain words." },
-    { "at": 61.5, "text": "Bring your own AI: Ollama, Gemini, or Groq." },
-    { "at": 69.6, "text": "Back to living." }
+    { "id": "01", "kind": "panel", "dur": 6, "note": "11:47 PM", "voice": "It's almost midnight. I'm tired, and I keep forgetting something.", "sfx": [{ "at": 0.3, "sfx": "scratch" }] },
+    { "id": "02", "kind": "panel", "dur": 7, "note": "SFX: buzz", "voice": "Then the phone buzzes. Three charges I never really looked at.", "sfx": [{ "at": 0.4, "sfx": "buzz" }, { "at": 1.0, "sfx": "buzz" }, { "at": 1.6, "sfx": "buzz" }] },
+    { "id": "03", "kind": "panel", "dur": 5, "note": "-> strike it", "voice": "I'll cancel it later. Yeah. No.", "sfx": [{ "at": 1.4, "sfx": "scratch" }] },
+    { "id": "04", "kind": "panel", "dur": 4, "note": "logo", "voice": "So I made a small tool. SubZero.", "sfx": [{ "at": 0.2, "sfx": "scratch" }, { "at": 1.2, "sfx": "scratch" }] },
+    { "id": "05", "kind": "shot", "dur": 7, "tilt": -1.5, "note": "-> zoom in", "take": { "from": 5.0, "to": 16.5 }, "voice": "It starts on the landing page. Launch it." },
+    { "id": "06", "kind": "shot", "dur": 8, "tilt": 1.2, "note": "sample data", "take": { "from": 16.5, "to": 26.4 }, "voice": "Try the sample data. The overview comes in line by line." },
+    { "id": "07", "kind": "shot", "dur": 6, "tilt": -1.0, "note": "<- the hike", "take": { "from": 26.4, "to": 30.0 }, "circle": "wasPrice", "voice": "Netflix went up from 499 rupees. Now I can see it." },
+    { "id": "08", "kind": "shot", "dur": 8, "tilt": 1.8, "note": "saved!", "take": { "from": 30.2, "to": 38.9 }, "arrow": "savings", "voice": "Ask what to cut, toggle a few, and watch the saving add up." },
+    { "id": "09", "kind": "shot", "dur": 7, "tilt": -1.2, "note": "skip it", "take": { "from": 40.6, "to": 51.0 }, "circle": "alreadyInCalendar", "voice": "Remind me before renewals over 500. Anything already in my calendar gets skipped." },
+    { "id": "10", "kind": "shot", "dur": 6, "tilt": 1.5, "note": "works offline", "take": { "from": 65.4, "to": 73.4 }, "voice": "Bring your own key, or run a model on my own laptop." },
+    { "id": "11", "kind": "panel", "dur": 6, "note": "", "voice": "The phone's quiet now. Two thousand three hundred thirty nine a month, back.", "sfx": [] },
+    { "id": "12", "kind": "panel", "dur": 6, "note": "", "voice": "Burn the subscriptions you forgot.", "sfx": [{ "at": 0.3, "sfx": "scratch" }, { "at": 2.0, "sfx": "scratch" }] }
   ]
 }

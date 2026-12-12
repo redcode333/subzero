@@ -1,4 +1,4 @@
-"""Builds video/subzero-demo.mp4 from video/raw (the newest recording) and scenes.json.
+﻿"""Builds video/subzero-demo.mp4 from video/raw (the newest recording) and scenes.json.
 
 Cards are drawn with ffmpeg drawtext, the take is the Playwright recording, captions have a black
 box with a yellow shadow, every segment fades in and out, and an ambient pad is added.
@@ -11,7 +11,7 @@ import subprocess
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
-VIDEO = HERE.parent
+VIDEO = HERE.parent.parent
 FFMPEG = r"C:\Users\abhinav\AppData\Local\Microsoft\WinGet\Packages\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.1-full_build\bin\ffmpeg.exe"
 TEXT = HERE / "text"
 TMP = HERE / "tmp"

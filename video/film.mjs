@@ -45,6 +45,7 @@ await context.addInitScript(cursorAndStyle);
 const page = await context.newPage();
 const t0 = Date.now();
 const marks = {};
+const boxes = {}; // screen positions (1920x1080 page space) for the storyboard pencil marks
 const mark = (name) => { marks[name] = +((Date.now() - t0) / 1000).toFixed(2); console.log(`${String(marks[name]).padStart(6)}s  ${name}`); };
 const wait = (s) => page.waitForTimeout(s * 1000);
 
@@ -101,6 +102,7 @@ try {
   mark("hover_netflix");
   await hover(page.locator(".render-wrap table tbody tr", { hasText: "Netflix" }));
   await wait(3);
+  boxes.wasPrice = await page.locator(".render-wrap").getByText(/was ₹499/).first().boundingBox();
 
   // 4. Chip: savings simulator, then toggle two subscriptions.
   mark("cut_chip");
@@ -118,6 +120,7 @@ try {
   await wait(1.2);
   mark("toggle_done");
   await wait(2);
+  boxes.savings = await page.locator(".sim-big").boundingBox();
   const saving = await page.locator(".sim-big").innerText();
   console.log(`      simulator shows: ${saving.replace(/\s+/g, " ")}`);
 
@@ -134,6 +137,7 @@ try {
   await page.locator(".checklist").waitFor({ timeout: 120000 });
   await wait(2.5);
   mark("remind_add");
+  boxes.alreadyInCalendar = await page.getByText("Already in calendar").first().boundingBox();
   await moveAndClick(page.getByRole("button", { name: /Add \d+ reminders?/ }));
   await wait(3);
 
@@ -168,6 +172,6 @@ try {
   const video = await page.video()?.path();
   await context.close();
   await browser.close();
-  writeFileSync(`${RAW}/marks.json`, JSON.stringify({ marks, video }, null, 2), "utf8");
+  writeFileSync(`${RAW}/marks.json`, JSON.stringify({ marks, boxes, video }, null, 2), "utf8");
   console.log("video:", video);
 }

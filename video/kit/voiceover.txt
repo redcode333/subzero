@@ -1,11 +1,12 @@
-﻿0.4s  Most of us pay for subscriptions we forgot.
-4.4s  SubZero. Burn the subscriptions you forgot.
-8.8s  Launch it, then try the sample data. No login.
-13.0s  Every subscription on one screen, with the monthly total.
-28.5s  It flags price hikes, like Netflix going up.
-32.5s  Toggle what you would cut, and the saving adds up.
-38.5s  Two thousand, three hundred and thirty nine rupees a month, back.
-46.5s  Reminders skip anything already in your calendar.
-53.5s  Cancel steps, in plain words.
-61.5s  Bring your own AI: Ollama, Gemini, or Groq.
-69.6s  Back to living.
+  0.40s  [01] It's almost midnight. I'm tired, and I keep forgetting something.
+  6.00s  [02] Then the phone buzzes. Three charges I never really looked at.
+ 12.60s  [03] I'll cancel it later. Yeah. No.
+ 17.20s  [04] So I made a small tool. SubZero.
+ 20.80s  [05] It starts on the landing page. Launch it.
+ 27.40s  [06] Try the sample data. The overview comes in line by line.
+ 35.00s  [07] Netflix went up from 499 rupees. Now I can see it.
+ 40.60s  [08] Ask what to cut, toggle a few, and watch the saving add up.
+ 48.20s  [09] Remind me before renewals over 500. Anything already in my calendar gets skipped.
+ 54.80s  [10] Bring your own key, or run a model on my own laptop.
+ 60.40s  [11] The phone's quiet now. Two thousand three hundred thirty nine a month, back.
+ 66.00s  [12] Burn the subscriptions you forgot.

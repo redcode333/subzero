@@ -1,0 +1,67 @@
+{
+  "size": [1920, 1080],
+  "fps": 30,
+  "_note": "Card and take times are in seconds. Take captions use take-relative time (0 = first frame of the take). Voiceover 'at' uses output time (0 = start of the video).",
+  "segments": [
+    {
+      "type": "card",
+      "id": "hook",
+      "dur": 4,
+      "bg": "0xfff6e5",
+      "lines": [
+        { "text": "Most of us pay for subscriptions", "size": 92, "color": "0x111111" },
+        { "text": "we forgot.", "size": 92, "color": "0x111111" }
+      ]
+    },
+    {
+      "type": "card",
+      "id": "title",
+      "dur": 4,
+      "bg": "0xfff6e5",
+      "lines": [
+        { "text": "SubZero", "size": 170, "color": "0x111111" },
+        { "text": "Burn the subscriptions you forgot.", "size": 56, "color": "0x111111" }
+      ]
+    },
+    {
+      "type": "take",
+      "id": "app",
+      "dur": 61.36,
+      "captions": [
+        { "at": 1, "dur": 5, "text": "Launch it. Try the sample data." },
+        { "at": 20, "dur": 5, "text": "Price hikes, flagged." },
+        { "at": 24, "dur": 5, "text": "Toggle what you would cut." },
+        { "at": 38, "dur": 6, "text": "Already in your calendar? Skipped." },
+        { "at": 45, "dur": 6, "text": "Cancel steps, in plain words." },
+        { "at": 53, "dur": 6, "text": "Bring your own AI: Ollama, Gemini or Groq." }
+      ],
+      "overlays": [
+        { "at": 30, "dur": 6, "text": "₹2,339 a month back." }
+      ]
+    },
+    {
+      "type": "card",
+      "id": "outro",
+      "dur": 6,
+      "bg": "0xfff6e5",
+      "lines": [
+        { "text": "Back to living.", "size": 120, "color": "0x111111" },
+        { "text": "subzero-lyart.vercel.app", "size": 64, "color": "0x111111" },
+        { "text": "Built with OpenUI  ·  Bring your own AI  ·  #BurnTheChat", "size": 40, "color": "0x111111" }
+      ]
+    }
+  ],
+  "voiceover": [
+    { "at": 0.4, "text": "Most of us pay for subscriptions we forgot." },
+    { "at": 4.4, "text": "SubZero. Burn the subscriptions you forgot." },
+    { "at": 8.8, "text": "Launch it, then try the sample data. No login." },
+    { "at": 13.0, "text": "Every subscription on one screen, with the monthly total." },
+    { "at": 28.5, "text": "It flags price hikes, like Netflix going up." },
+    { "at": 32.5, "text": "Toggle what you would cut, and the saving adds up." },
+    { "at": 38.5, "text": "Two thousand, three hundred and thirty nine rupees a month, back." },
+    { "at": 46.5, "text": "Reminders skip anything already in your calendar." },
+    { "at": 53.5, "text": "Cancel steps, in plain words." },
+    { "at": 61.5, "text": "Bring your own AI: Ollama, Gemini, or Groq." },
+    { "at": 69.6, "text": "Back to living." }
+  ]
+}
