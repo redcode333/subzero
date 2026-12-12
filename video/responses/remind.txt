@@ -1,0 +1,4 @@
+root = Canvas("Renewal Reminders", "Plan calendar alerts for your subscriptions", [plan, insight, fu])
+plan = ReminderPlan("Upcoming over ₹500", ["chatgpt-plus", "cult-fit", "notion", "netflix", "amazon-prime"])
+insight = Insight("info", "Calendar Sync", "Tap any subscription above to add a reminder before the next charge date.")
+fu = FollowUps(["What renews this week?", "Where can I cut costs?", "How do I cancel Netflix?"])

@@ -1,0 +1,4 @@
+root = Canvas("Savings Simulator", "Toggle off subscriptions to see potential savings", [sim, insight, fu])
+sim = SavingsSimulator("Cut candidates", ["chatgpt-plus", "cult-fit", "notion", "netflix", "swiggy-one", "youtube-premium", "spotify", "google-one", "amazon-prime", "jiohotstar"], ["cult-fit", "swiggy-one"])
+insight = Insight("good", "Smart Cuts", "Select any combination of subscriptions above to instantly preview your new monthly and yearly totals.")
+fu = FollowUps(["Which prices went up?", "What renews this week?", "How do I cancel Netflix?"])

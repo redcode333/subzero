@@ -1,0 +1,11 @@
+﻿0.4s  Most of us pay for subscriptions we forgot.
+4.4s  SubZero. Burn the subscriptions you forgot.
+8.8s  Launch it, then try the sample data. No login.
+13.0s  Every subscription on one screen, with the monthly total.
+28.5s  It flags price hikes, like Netflix going up.
+32.5s  Toggle what you would cut, and the saving adds up.
+38.5s  Two thousand, three hundred and thirty nine rupees a month, back.
+46.5s  Reminders skip anything already in your calendar.
+53.5s  Cancel steps, in plain words.
+61.5s  Bring your own AI: Ollama, Gemini, or Groq.
+69.6s  Back to living.

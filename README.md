@@ -37,6 +37,15 @@ Click **Try sample data** for a full demo without any account.
 
 A strong model gives better layouts. Small models sometimes produce invalid OpenUI Lang; OpenUI drops invalid parts and renders the rest.
 
+### Fallback and quick view
+- `LLM_MODEL` accepts a comma-separated list. On a 429 or 5xx the server tries the next model.
+- `LLM_FALLBACK_BASE_URL`, `LLM_FALLBACK_API_KEY` and `LLM_FALLBACK_MODEL` add a second provider after the list (this deployment uses Groq, `openai/gpt-oss-120b`).
+- If every option fails, or you are offline, the app shows a quick view for the five starter questions, computed on your device with the same components and no AI. The banner says "AI is busy, showing a quick view". Other questions show the overview plus a busy card with "Use your own key" and Retry.
+- Answers are cached in the browser per question and data fingerprint, so repeating a question does not call the model again.
+
+### Demo video
+`video/subzero-demo.mp4` (and the narrated `video/subzero-demo-voiced.mp4`) is a 75-second demo cut from a real recording of the app. The recorded answers in `video/responses/` came from the app's fallback chain during the capture: Gemini was rate-limited, so the answers came from `gemini-3.5-flash-lite` or Groq `openai/gpt-oss-120b`. The server does not log which model answered a successful request. The kit and rebuild steps are in `video/kit/README.md`.
+
 ### Optional: Gmail + Google Calendar
 1. Google Cloud Console â†’ create a project â†’ enable **Gmail API** and **Google Calendar API**.
 2. OAuth consent screen â†’ External â†’ add yourself as a test user. Scopes: `gmail.readonly`, `calendar.events`.

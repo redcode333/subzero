@@ -1,0 +1,3 @@
+root = Canvas("Cancel Cult.fit", "Follow these steps to end your subscription", [guide, fu])
+guide = CancelGuide("cult-fit", ["Open the Cult.fit app or website and log in to your profile", "Go to Profile / Account Settings and find Cultpass membership details", "Select Cancel Membership or turn off auto-renewal and follow the prompts", "Check your email for a cancellation confirmation"])
+fu = FollowUps(["Where can I cut costs?", "What renews this week?", "Which prices went up?"])

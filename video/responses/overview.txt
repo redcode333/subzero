@@ -1,0 +1,6 @@
+root = Canvas("Subscription Overview", "Everything recurring, tracked in one place", [stats, table, chart, insight, fu])
+stats = Stats([{label: "Monthly spend", value: "₹5,779", tone: "bad"}, {label: "Yearly spend", value: "₹69,343"}, {label: "Active plans", value: "10"}, {label: "Due this week", value: "4", tone: "warn"}])
+table = SubscriptionTable("All subscriptions", ["chatgpt-plus", "cult-fit", "notion", "netflix", "swiggy-one", "youtube-premium", "spotify", "google-one", "amazon-prime", "jiohotstar"], "Sorted by monthly cost")
+chart = BarChart("Monthly Spend by Category", [{label: "Productivity", value: 2839}, {label: "Fitness", value: 1499}, {label: "Entertainment", value: 1022.59}, {label: "Food", value: 149}, {label: "Music", value: 139}, {label: "Cloud & Apps", value: 130}], "₹")
+insight = Insight("warn", "Price Hike Alert", "Netflix and Spotify have recent price increases noted in your active subscriptions.")
+fu = FollowUps(["What renews this week?", "Where can I cut costs?", "Which prices went up?"])

@@ -11,3 +11,11 @@ subzero.zip
 .claude/
 .vercel
 .env*
+
+# demo video outputs (large; rebuild with video/kit)
+video/raw/
+video/kit/voice/
+video/kit/tmp/
+video/kit/text/
+video/kit/arialbd.ttf
+video/subzero-demo*.mp4

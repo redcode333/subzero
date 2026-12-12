@@ -345,7 +345,12 @@ const SavingsSimulator = defineComponent({
   component: function SimView({ props }) {
     const { currency, setStatus, notify } = useStore();
     const subs = useSubs(props.ids);
+    // The screen streams in, so the simulator mounts before its preselected list arrives. Re-sync when it changes.
+    const preselectedKey = (props.preselected ?? []).join(",");
     const [off, setOff] = useState<Record<string, boolean>>(() => Object.fromEntries((props.preselected ?? []).map((id) => [id, true])));
+    useEffect(() => {
+      setOff(Object.fromEntries(preselectedKey ? preselectedKey.split(",").map((id) => [id, true]) : []));
+    }, [preselectedKey]);
     const saving = subs.filter((s) => off[s.id]).reduce((a, s) => a + s.monthlyCost, 0);
     return (
       <section className="nb-card block sim">
