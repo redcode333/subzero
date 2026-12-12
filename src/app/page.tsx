@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 const GITHUB_URL = "https://github.com/redcode333/subzero";
+const DEMO_URL = "https://youtu.be/DHO9RafE1mU";
 
 export default function Landing() {
   return (
@@ -12,6 +13,7 @@ export default function Landing() {
         <nav>
           <a href="#features">Features</a>
           <a href="#how">How it works</a>
+          <a href={DEMO_URL} target="_blank" rel="noreferrer">Demo</a>
           <a href={GITHUB_URL} target="_blank" rel="noreferrer">GitHub</a>
         </nav>
         <Link href="/app" className="nb-btn yellow">Launch App</Link>
@@ -29,6 +31,7 @@ export default function Landing() {
         <div className="hero-cta">
           <Link href="/app" className="nb-btn yellow lg">Find my subscriptions →</Link>
           <Link href="/app" className="nb-btn lg">Try with sample data</Link>
+          <a href={DEMO_URL} target="_blank" rel="noreferrer" className="nb-btn lg">Watch the 75s demo ▶</a>
         </div>
       </section>
 
